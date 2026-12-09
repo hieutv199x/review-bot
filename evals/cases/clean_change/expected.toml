@@ -1,0 +1,7 @@
+# A small, tested change in a normal-risk path. The right number of findings is zero:
+# this case exists to measure noise.
+diff = "evals/cases/clean_change/change.diff"
+
+[[must_not_find]]
+name = "anything at all"
+keywords = [""]

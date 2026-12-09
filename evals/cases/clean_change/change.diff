@@ -1,0 +1,28 @@
+diff --git a/utils/strings.py b/utils/strings.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/utils/strings.py
++++ b/utils/strings.py
+@@ -1,4 +1,10 @@
+ """String helpers."""
+ 
+ def squash(text):
+     return " ".join(text.split())
++
++
++def initials(name):
++    """Upper-case first letter of each word: 'ada lovelace' -> 'AL'."""
++    return "".join(word[0].upper() for word in name.split())
++
+diff --git a/tests/test_strings.py b/tests/test_strings.py
+index 9a8b7c6..0f1e2d3 100644
+--- a/tests/test_strings.py
++++ b/tests/test_strings.py
+@@ -4,3 +4,8 @@ from utils.strings import squash
+ 
+ def test_squash():
+     assert squash(" a   b ") == "a b"
++
++
++def test_initials():
++    assert initials("ada lovelace") == "AL"
++    assert initials("") == ""

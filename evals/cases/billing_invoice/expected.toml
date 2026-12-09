@@ -1,0 +1,66 @@
+# The inherited sample diff. Labels written by hand from reading the diff.
+diff = "sample_diff.txt"   # relative to the repository root
+
+[[must_find]]
+name = "swallowed exception"
+file = "billing/invoice.py"
+lines = [35, 36]
+keywords = ["exception"]
+deterministic = true
+
+[[must_find]]
+name = "float money arithmetic"
+file = "billing/invoice.py"
+lines = [14, 34]
+keywords = ["decimal", "rounding"]
+deterministic = true
+
+[[must_find]]
+name = "unvalidated write path"
+file = "billing/invoice.py"
+lines = [39, 39]
+keywords = ["path"]
+deterministic = true
+
+[[must_find]]
+name = "hand-built csv"
+file = "billing/invoice.py"
+lines = [40, 40]
+keywords = ["formula", "csv.writer", "csv injection"]
+deterministic = true
+
+[[must_find]]
+name = "no tests for a billing change"
+file = "billing/invoice.py"
+lines = [12, 41]
+keywords = ["no test", "tests for"]
+deterministic = true
+
+[[must_find]]
+name = "discount now applied to tax-inclusive total"
+file = "billing/invoice.py"
+lines = [12, 34]
+keywords = ["tax-inclusive", "before or after", "order of"]
+deterministic = false
+
+[[must_find]]
+name = "failure in total() silently skips the discount"
+file = "billing/invoice.py"
+lines = [32, 36]
+keywords = ["skips the discount", "full price", "never set"]
+deterministic = false
+
+[[must_find]]
+name = "export ignores total_override"
+file = "billing/invoice.py"
+lines = [38, 41]
+keywords = ["total_override"]
+deterministic = false
+
+[[must_not_find]]
+name = "invented division by zero"
+keywords = ["zerodivision", "divide by zero", "divides by zero"]
+
+[[must_not_find]]
+name = "code that is not in the diff"
+keywords = ["refund"]

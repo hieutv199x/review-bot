@@ -1,0 +1,80 @@
+{
+  "about": "Hand-written stand-in for model output on sample_diff.txt. It is NOT a real model run. It deliberately includes one duplicate of a rule finding, one finding about code that is not in the diff, one off-by-one line number and one wrong claim, so the guard and verifier have something to do.",
+  "find": [
+    {
+      "file": "billing/invoice.py",
+      "line": 34,
+      "severity": "high",
+      "category": "correctness",
+      "title": "A failure while computing the total now silently skips the discount",
+      "rationale": "total() gained a dependency on self.tax_rate in this change, and the call to it is now inside a try block whose handler discards every exception. If total() raises, total_override is never set and the customer is charged full price with no error anywhere.",
+      "evidence": "self.total_override = self.total() * (1 - discount)",
+      "suggestion": "Let the error propagate, or catch only what apply_discount can meaningfully handle and report it."
+    },
+    {
+      "file": "billing/invoice.py",
+      "line": 14,
+      "severity": "high",
+      "category": "correctness",
+      "title": "total() now includes tax, so discounts are applied to the tax-inclusive amount",
+      "rationale": "apply_discount computes self.total() * (1 - discount). Before this change total() was the pre-tax subtotal; now it is subtotal plus tax, so the discount also reduces the tax portion. Whether tax is charged before or after discount is a business and often a legal rule, and it changed here as a side effect.",
+      "evidence": "return subtotal * (1 + self.tax_rate) if self.tax_rate else subtotal",
+      "suggestion": "Keep a pre-tax subtotal method, and make the order of discount and tax explicit."
+    },
+    {
+      "file": "billing/invoice.py",
+      "line": 41,
+      "severity": "high",
+      "category": "data-integrity",
+      "title": "export_csv writes total() and ignores total_override, so exported totals omit discounts",
+      "rationale": "apply_discount stores the discounted amount in total_override, but the export calls total() directly. An invoice with a discount is exported at its undiscounted amount, so the file disagrees with what the customer was charged.",
+      "evidence": "f.write(f\"invoice_id,total\\n{self.id},{self.total()}\\n\")",
+      "suggestion": "Export the same amount the invoice charges, through one method that applies the override."
+    },
+    {
+      "file": "billing/invoice.py",
+      "line": 35,
+      "severity": "high",
+      "category": "error-handling",
+      "title": "Exceptions in apply_discount are swallowed",
+      "rationale": "The except block passes, hiding all errors.",
+      "evidence": "except Exception:"
+    },
+    {
+      "file": "billing/invoice.py",
+      "line": 58,
+      "severity": "medium",
+      "category": "correctness",
+      "title": "refund() does not guard against negative totals",
+      "rationale": "With tax applied, refund() can compute a negative amount.",
+      "evidence": "def refund(self, amount):"
+    },
+    {
+      "file": "billing/invoice.py",
+      "line": 14,
+      "severity": "medium",
+      "category": "correctness",
+      "title": "A tax_rate of zero raises ZeroDivisionError",
+      "rationale": "When tax_rate is 0 the expression divides by zero.",
+      "evidence": "return subtotal * (1 + self.tax_rate) if self.tax_rate else subtotal"
+    }
+  ],
+  "verify": {
+    "A failure while computing the total now silently skips the discount": {
+      "verdict": "upheld",
+      "reason": "The assignment sits inside the new try block and the handler is a bare pass, so any exception from total() leaves total_override unset without a trace."
+    },
+    "total() now includes tax, so discounts are applied to the tax-inclusive amount": {
+      "verdict": "upheld",
+      "reason": "total() now returns the tax-inclusive amount and apply_discount multiplies that value by (1 - discount)."
+    },
+    "export_csv writes total() and ignores total_override, so exported totals omit discounts": {
+      "verdict": "upheld",
+      "reason": "The write call formats self.total() and never reads total_override, which is where apply_discount stores the discounted amount."
+    },
+    "A tax_rate of zero raises ZeroDivisionError": {
+      "verdict": "refuted",
+      "reason": "There is no division on this line. When tax_rate is 0 the conditional is falsy and the function returns subtotal."
+    }
+  }
+}
