@@ -1,0 +1,28 @@
+# Review policy: deterministic configuration for the PR review agent.
+# Everything here is read by code, and the per-path instructions are also
+# shown to the model. Each finding cites the rule or instruction it came from.
+
+[limits]
+max_diff_bytes = 200000   # larger diffs are refused, not silently truncated
+max_llm_findings = 8      # precision over volume: noisy reviewers get ignored
+
+[tests]
+globs = ["tests/*", "*/tests/*", "test_*.py", "*/test_*.py", "*_test.py"]
+
+[rules]
+disabled = []             # rule ids to switch off, e.g. ["manual-csv"]
+
+[[paths]]
+glob = "billing/*"
+tier = "high"
+tags = ["money"]
+instructions = """
+This code computes amounts customers are charged. Check the order of tax and
+discount, rounding, whether every consumer of a total sees the same number,
+and whether a failure can silently change what a customer pays."""
+
+[[paths]]
+glob = "*/migrations/*"
+tier = "high"
+tags = []
+instructions = "Schema changes: check reversibility and behaviour on existing rows."
