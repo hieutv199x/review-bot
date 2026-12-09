@@ -12,7 +12,7 @@ import json
 
 from agentkit.contracts import Finding
 from agentkit.guard import GuardError, parse_json_object
-from agentkit.model import ModelClient, ModelError
+from agentkit.gateway import ModelClient, ModelError
 
 from .diff_parser import ParsedDiff
 

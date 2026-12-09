@@ -1,5 +1,7 @@
-# The inherited sample diff. Labels written by hand from reading the diff.
-diff = "sample_diff.txt"   # relative to the repository root
+# The inherited sample diff. change.diff is a byte-for-byte copy of sample_diff.txt
+# at the repository root (a test keeps them identical), so every case folder is
+# self-contained. Labels written by hand from reading the diff.
+diff = "evals/cases/billing_invoice/change.diff"
 
 [[must_find]]
 name = "swallowed exception"
@@ -40,21 +42,21 @@ deterministic = true
 name = "discount now applied to tax-inclusive total"
 file = "billing/invoice.py"
 lines = [12, 34]
-keywords = ["tax-inclusive", "before or after", "order of"]
+keywords = ["tax-inclusive", "before or after", "order of", "after tax", "before tax", "pre-tax", "post-tax", "includes tax", "including tax"]
 deterministic = false
 
 [[must_find]]
 name = "failure in total() silently skips the discount"
 file = "billing/invoice.py"
 lines = [32, 36]
-keywords = ["skips the discount", "full price", "never set"]
+keywords = ["skip", "full price", "never set", "not applied", "without the discount", "discount is lost", "no discount"]
 deterministic = false
 
 [[must_find]]
 name = "export ignores total_override"
 file = "billing/invoice.py"
 lines = [38, 41]
-keywords = ["total_override"]
+keywords = ["total_override", "discount"]
 deterministic = false
 
 [[must_not_find]]

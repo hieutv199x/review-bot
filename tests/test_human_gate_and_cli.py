@@ -3,7 +3,7 @@ import subprocess
 import sys
 
 from agentkit import human_gate
-from agentkit.model import MockClient
+from agentkit.gateway import MockClient
 from agentkit.trace import Tracer
 from agents.pr_review import cli
 from agents.pr_review.pipeline import run_review

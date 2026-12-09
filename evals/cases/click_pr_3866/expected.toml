@@ -1,0 +1,41 @@
+# A large real change: pallets/click pull request 3866, "Deprecate parameter names
+# that are: not a Python identifier, or a Python Keyword, or not lower-cased".
+# Source: https://github.com/pallets/click/pull/3866 (merged 2026-09-23).
+# Click is BSD-3-Clause licensed, copyright Pallets; change.diff is the PR diff unmodified.
+#
+# 1,070 diff lines across 8 files: 90 added lines of source in src/click/core.py,
+# about 770 lines of tests, plus changelog, docs and a lock file.
+#
+# This PR was reviewed and merged upstream, so there is no known defect to require.
+# What the case checks:
+#   - a large, well-formed diff parses with no warnings and stays under the size limit
+#   - the exact rules stay silent on a tested change (the lock file is full of hashes,
+#     which must not be mistaken for secrets)
+#   - how much a model adds on real code: everything it reports lands in "noise"
+#     until a person reads it and labels it acceptable
+diff = "evals/cases/click_pr_3866/change.diff"
+
+[[must_not_find]]
+name = "rule false positive: swallowed exception"
+keywords = ["broad exception is caught and discarded"]
+
+[[must_not_find]]
+name = "rule false positive: committed credential"
+keywords = ["credential committed in source"]
+
+[[must_not_find]]
+name = "rule false positive: missing tests"
+keywords = ["behaviour changes with no test changes"]
+
+[[must_not_find]]
+name = "rule false positive: file write, csv or money"
+keywords = ["caller-supplied path", "csv row built by string formatting", "money arithmetic without decimal"]
+
+# Labelled after reading live model output on 2026-12-09. The claim follows from the
+# code in the diff: keyword.iskeyword("True") is true and iskeyword("From") is false,
+# while Click 9.0 would lower-case both. Whether upstream considers it a defect is unknown.
+[[acceptable]]
+name = "keyword check runs on the pre-9.0 spelling of an explicit name"
+file = "src/click/core.py"
+lines = [3415, 3418]
+keywords = ["keyword"]

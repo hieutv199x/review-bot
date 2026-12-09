@@ -1,0 +1,7 @@
+# Money code done properly: Decimal, explicit rounding, input validation, tests.
+# The rules must stay quiet. The path is still high risk, so the review should
+# ask for attention without inventing findings.
+diff = "evals/cases/billing_refund_tested/change.diff"
+
+# No must_not_find here: with a real model, "report nothing" is measured by the
+# noise column rather than enforced as a hard failure.

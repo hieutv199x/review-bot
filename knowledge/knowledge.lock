@@ -1,0 +1,14 @@
+{
+  "http-call-without-timeout": {
+    "sha256": "09f093e33e9b5ab5ea6c95730f489028abb28ebd75b0b1742fffd3131e55ff61",
+    "version": 1
+  },
+  "money-handling": {
+    "sha256": "024fa3662a10494e162868520d0935742da1517c8fb5c53bf0b46b2c507d12fa",
+    "version": 1
+  },
+  "schema-migrations": {
+    "sha256": "e5b3d9532476b16b3bdc770d2fd6fddd71a3349d72e436c5221b542286ab5e67",
+    "version": 1
+  }
+}

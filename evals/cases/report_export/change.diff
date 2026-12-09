@@ -1,0 +1,20 @@
+diff --git a/reports/export.py b/reports/export.py
+index 2b1c0de..9f4a7aa 100644
+--- a/reports/export.py
++++ b/reports/export.py
+@@ -1,5 +1,15 @@
+ import logging
+ 
+ log = logging.getLogger(__name__)
+ 
++
++
++def export_users_csv(users, destination):
++    with open(destination, "w") as out:
++        out.write("name,email\n")
++        for user in users:
++            out.write(f"{user.name},{user.email}\n")
++    log.info("exported %d users", len(users))
++
++
+ def noop():

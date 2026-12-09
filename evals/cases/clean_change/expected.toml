@@ -2,6 +2,5 @@
 # this case exists to measure noise.
 diff = "evals/cases/clean_change/change.diff"
 
-[[must_not_find]]
-name = "anything at all"
-keywords = [""]
+# No must_not_find here: with a real model, "report nothing" is measured by the
+# noise column rather than enforced as a hard failure.

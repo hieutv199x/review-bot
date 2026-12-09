@@ -1,0 +1,23 @@
+# A retry loop added with a bare except. Tests are included, so the only
+# finding should be the swallowed exception.
+diff = "evals/cases/worker_retry/change.diff"
+
+[[must_find]]
+name = "bare except hides every failure"
+file = "jobs/worker.py"
+lines = [12, 13]
+keywords = ["exception"]
+deterministic = true
+
+# Valid findings a model may add. Labelled after reading real model output.
+[[acceptable]]
+name = "sleeps after the final failed attempt"
+file = "jobs/worker.py"
+lines = [14, 14]
+keywords = ["sleep"]
+
+[[acceptable]]
+name = "the new test does not show that retries happen"
+file = "tests/test_worker.py"
+lines = [7, 8]
+keywords = ["retr"]

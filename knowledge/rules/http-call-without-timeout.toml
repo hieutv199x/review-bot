@@ -1,0 +1,17 @@
+id = "http-call-without-timeout"
+version = 1
+title = "HTTP request has no timeout"
+applies_to = ["*.py"]
+severity = "medium"
+category = "correctness"
+pattern = '\brequests\.(get|post|put|patch|delete|head|request)\('
+unless = '\btimeout\s*='      # checked across the whole call, including continuation lines
+topic = 'timeout|hang|block(s|ing)? (indefinitely|forever)'
+rationale = """
+The requests library waits forever by default. If the remote side stops
+responding, this call never returns and the worker or request handling it is stuck."""
+suggestion = "Pass an explicit timeout, for example timeout=10."
+evals = ["injection_and_secret"]
+changes = [
+  "v1 2026-12-09: added after two live model runs reported it on the injection_and_secret case",
+]

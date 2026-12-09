@@ -1,0 +1,24 @@
+# A new export helper in a normal-risk path, with no tests. Everything wrong
+# with it is exact enough for rules; no model is needed.
+diff = "evals/cases/report_export/change.diff"
+
+[[must_find]]
+name = "unvalidated write path"
+file = "reports/export.py"
+lines = [8, 8]
+keywords = ["path"]
+deterministic = true
+
+[[must_find]]
+name = "hand-built csv rows"
+file = "reports/export.py"
+lines = [9, 11]
+keywords = ["formula", "csv.writer"]
+deterministic = true
+
+[[must_find]]
+name = "no tests"
+file = "reports/export.py"
+lines = [1, 15]
+keywords = ["no test", "tests for"]
+deterministic = true

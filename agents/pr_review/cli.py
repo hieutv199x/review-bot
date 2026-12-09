@@ -14,7 +14,7 @@ from pathlib import Path
 
 from agentkit import human_gate
 from agentkit.contracts import SEVERITIES
-from agentkit.model import AnthropicClient, MockClient, ModelError
+from agentkit.gateway import PROVIDERS, ModelError, create_client, default_provider, load_env_file
 from agentkit.trace import Tracer
 
 from .diff_parser import DiffError
@@ -31,11 +31,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("diff", help="path to a unified diff, or '-' for stdin")
     parser.add_argument(
         "--provider",
-        choices=["mock", "anthropic", "none"],
-        default="mock",
-        help="mock replays recorded responses (default, offline); anthropic sends the diff to Claude; "
-        "none runs rules only",
+        choices=list(PROVIDERS),
+        default=None,
+        help="where the model stage runs: "
+        + "; ".join(f"{p.name} = {p.summary}" for p in PROVIDERS.values())
+        + ". Default: $REVIEWBOT_PROVIDER, else mock. anthropic and vercel send the diff off this machine.",
     )
+    parser.add_argument("--model", default=None, help="model id for the provider (default: $REVIEWBOT_MODEL)")
     parser.add_argument("--interactive", action="store_true", help="accept, edit or reject each finding")
     parser.add_argument("--format", choices=["md", "json"], default="md")
     parser.add_argument("--policy", default=str(REPO_ROOT / "review_policy.toml"))
@@ -51,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_env_file(REPO_ROOT / ".env")
     args = build_parser().parse_args(argv)
 
     def fail(message: str) -> int:
@@ -69,12 +72,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         policy = load_policy(args.policy)
-        if args.provider == "anthropic":
-            client = AnthropicClient()
-        elif args.provider == "mock":
-            client = MockClient(REPO_ROOT / "evals" / "recordings")
-        else:
-            client = None
+        client = create_client(
+            args.provider or default_provider(), args.model, recordings_dir=REPO_ROOT / "evals" / "recordings"
+        )
         tracer = Tracer(None if args.no_trace else args.runs_dir)
         result = run_review(diff_text, policy=policy, client=client, tracer=tracer)
     except (DiffError, PolicyError, ModelError) as exc:

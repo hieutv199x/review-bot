@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from agentkit.contracts import Dropped, Finding
 from agentkit.guard import GuardError, check_findings, parse_json_object
-from agentkit.model import ModelClient, ModelError
+from agentkit.gateway import ModelClient, ModelError
 from agentkit.trace import Tracer
 
 from . import finder, verifier
@@ -40,11 +40,15 @@ class ReviewResult:
     warnings: list[str] = field(default_factory=list)
     redactions: int = 0
     human_reviewed: bool = False
+    knowledge: str = "kb-none"  # fingerprint of the review knowledge this run used
+    skills: list[str] = field(default_factory=list)  # guidance shown to the model, as id@version
 
     def to_dict(self) -> dict:
         return {
             "run_id": self.run_id,
             "model": self.model,
+            "knowledge": self.knowledge,
+            "skills": self.skills,
             "degraded": self.degraded,
             "human_reviewed": self.human_reviewed,
             "risk": self.risk.to_dict(),
@@ -61,9 +65,13 @@ def run_review(diff_text: str, *, policy: Policy, client: ModelClient | None, tr
     safe_text, redactions = redact_secrets(diff_text)
     input_id = fingerprint(safe_text)
     diff = parse_diff(safe_text)
+    knowledge = policy.knowledge
+    skills = [f"{skill.id}@v{skill.version}" for skill, _ in knowledge.skills_for([f.path for f in diff.files])]
     tracer.event(
         "ingest",
         input_id=input_id,
+        knowledge=knowledge.fingerprint,
+        skills=skills,
         files=[f.path for f in diff.files],
         redactions=redactions,
         warnings=diff.warnings,
@@ -77,8 +85,11 @@ def run_review(diff_text: str, *, policy: Policy, client: ModelClient | None, tr
     model_findings: list[Finding] = []
     dropped: list[Dropped] = []
     degraded = ""
+    has_recording = getattr(client, "has_recording", None)
     if client is None:
         degraded = "model stage disabled"
+    elif has_recording is not None and not has_recording(input_id):
+        degraded = "the mock provider has no recorded response for this diff"
     else:
         note = ""
         degraded = "model output failed validation twice"
@@ -89,7 +100,7 @@ def run_review(diff_text: str, *, policy: Policy, client: ModelClient | None, tr
                     parse_json_object(raw),
                     source="llm",
                     anchor=make_anchor(diff),
-                    duplicate_of=make_duplicate_check(rule_findings),
+                    duplicate_of=make_duplicate_check(rule_findings, {r.id: r.topic for r in knowledge.rules if r.topic}),
                     max_findings=policy.max_llm_findings,
                 )
                 tracer.event("finder", attempt=attempt, prompt=finder.PROMPT_VERSION, kept=len(model_findings))
@@ -134,6 +145,8 @@ def run_review(diff_text: str, *, policy: Policy, client: ModelClient | None, tr
         risk=risk,
         warnings=diff.warnings,
         redactions=redactions,
+        knowledge=knowledge.fingerprint,
+        skills=skills if client is not None and not degraded else [],
     )
     tracer.event("result", risk=risk.to_dict(), findings=len(findings), dropped=len(dropped), degraded=degraded)
     return result

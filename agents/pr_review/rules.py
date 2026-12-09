@@ -176,7 +176,7 @@ def missing_tests(diff: ParsedDiff, policy: Policy) -> list[Finding]:
         _finding(
             "missing-tests",
             first,
-            first.added()[0],
+            next((ln for ln in first.added() if ln.text.strip()), first.added()[0]),
             severity="high" if high else "medium",
             category="testing",
             title="Behaviour changes with no test changes in this diff",
@@ -200,9 +200,51 @@ RULES: dict[str, Callable[[ParsedDiff, Policy], list[Finding]]] = {
 }
 
 
+def _statement(lines: list[DiffLine], start: int, limit: int = 12) -> str:
+    """The line at `start` plus its continuation lines, until the brackets it opens are closed."""
+    depth, collected = 0, []
+    for line in lines[start : start + limit]:
+        code = line.text.split("#")[0]
+        collected.append(code)
+        depth += sum(code.count(c) for c in "([{") - sum(code.count(c) for c in ")]}")
+        if depth <= 0:
+            break
+    return "\n".join(collected)
+
+
+def run_pattern_rules(diff: ParsedDiff, policy: Policy) -> list[Finding]:
+    """Exact checks that are data, not code: one file each under knowledge/rules."""
+    found = []
+    for rule in policy.knowledge.rules:
+        if rule.id in policy.disabled_rules:
+            continue
+        for file in diff.files:
+            if not rule.applies(file.path) or (policy.is_test(file.path) and not rule.include_tests):
+                continue
+            visible = [ln for ln in file.lines if ln.kind != "-"]
+            for index, line in enumerate(visible):
+                if line.kind != "+" or not rule.pattern.search(line.text.split("#")[0]):
+                    continue
+                if rule.unless and rule.unless.search(_statement(visible, index)):
+                    continue
+                found.append(
+                    _finding(
+                        rule.id,
+                        file,
+                        line,
+                        severity=rule.severity,
+                        category=rule.category,
+                        title=rule.title,
+                        rationale=rule.rationale,
+                        suggestion=rule.suggestion,
+                    )
+                )
+    return found
+
+
 def run_rules(diff: ParsedDiff, policy: Policy) -> list[Finding]:
     findings: list[Finding] = []
     for rule_id, rule in RULES.items():
         if rule_id not in policy.disabled_rules:
             findings.extend(rule(diff, policy))
-    return findings
+    return findings + run_pattern_rules(diff, policy)

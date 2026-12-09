@@ -1,6 +1,9 @@
 # Review policy: deterministic configuration for the PR review agent.
-# Everything here is read by code, and the per-path instructions are also
-# shown to the model. Each finding cites the rule or instruction it came from.
+# Limits and risk tiers live here and change rarely. What the reviewer should
+# look for changes often and lives in the knowledge directory below.
+
+[knowledge]
+dir = "knowledge"         # skills/*.md (model guidance) and rules/*.toml (exact checks)
 
 [limits]
 max_diff_bytes = 200000   # larger diffs are refused, not silently truncated
@@ -10,19 +13,14 @@ max_llm_findings = 8      # precision over volume: noisy reviewers get ignored
 globs = ["tests/*", "*/tests/*", "test_*.py", "*/test_*.py", "*_test.py"]
 
 [rules]
-disabled = []             # rule ids to switch off, e.g. ["manual-csv"]
+disabled = []             # rule ids to switch off, built-in or from knowledge/rules
 
 [[paths]]
 glob = "billing/*"
 tier = "high"
 tags = ["money"]
-instructions = """
-This code computes amounts customers are charged. Check the order of tax and
-discount, rounding, whether every consumer of a total sees the same number,
-and whether a failure can silently change what a customer pays."""
 
 [[paths]]
 glob = "*/migrations/*"
 tier = "high"
 tags = []
-instructions = "Schema changes: check reversibility and behaviour on existing rows."

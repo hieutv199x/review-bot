@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from agentkit.model import MockClient, ModelError, ScriptedClient
+from agentkit.gateway import MockClient, ModelError, ScriptedClient
 from agentkit.trace import Tracer
 from agents.pr_review.diff_parser import DiffError
 from agents.pr_review.pipeline import run_review
@@ -121,8 +121,8 @@ def test_oversized_diff_is_refused_rather_than_truncated():
 
 def test_clean_change_reports_nothing_and_does_not_claim_approval():
     clean = (ROOT / "evals/cases/clean_change/change.diff").read_text(encoding="utf-8")
-    result = review(clean, MockClient(ROOT / "evals/recordings"))
-    assert result.findings == [] and result.risk.level == "low"
+    result = review(clean, ScriptedClient(['{"findings": []}']))
+    assert result.findings == [] and result.risk.level == "low" and result.degraded == ""
     text = to_markdown(result)
     assert "not that the change is correct" in text and "this is not an approval" in text
 
@@ -133,3 +133,21 @@ def test_trace_records_every_stage(tmp_path):
     stages = [json.loads(line)["stage"] for line in tracer.path.read_text().splitlines()]
     assert stages[0] == "ingest" and stages[-1] == "result"
     assert {"rules", "finder", "guard", "verifier"} <= set(stages)
+
+
+def test_mock_without_a_recording_reports_reduced_coverage():
+    clean = (ROOT / "evals/cases/clean_change/change.diff").read_text(encoding="utf-8")
+    result = review(clean, MockClient(ROOT / "evals/recordings"))
+    assert "no recorded response" in result.degraded
+    assert "Reduced coverage" in to_markdown(result)
+
+
+def test_every_review_records_the_knowledge_version_it_ran_with():
+    from agentkit.knowledge import load_knowledge
+    from agents.pr_review.render import to_markdown
+
+    result = run_review(SAMPLE, policy=POLICY, client=MockClient(ROOT / "evals/recordings"), tracer=Tracer(None))
+    fingerprint = load_knowledge(ROOT / "knowledge").fingerprint
+    assert result.knowledge == fingerprint and result.skills == ["money-handling@v1"]
+    assert result.to_dict()["knowledge"] == fingerprint
+    assert f"Review knowledge: `{fingerprint}` (guidance used: money-handling@v1)" in to_markdown(result)

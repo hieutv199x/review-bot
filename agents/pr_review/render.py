@@ -44,6 +44,7 @@ def to_markdown(result: ReviewResult) -> str:
 
     if not shown:
         out.append("No findings. That means nothing was detected, not that the change is correct.")
+        out.append("")
     for finding in shown:
         origin = finding.source.replace("rule:", "rule `") + ("`" if finding.source.startswith("rule:") else "")
         label = STATUS_LABEL.get(finding.status, finding.status)
@@ -80,5 +81,7 @@ def to_markdown(result: ReviewResult) -> str:
         out.append(f"Secrets redacted before analysis: {result.redactions}.")
     for warning in result.warnings:
         out.append(f"Diff warning: {warning}")
+    used = f" (guidance used: {', '.join(result.skills)})" if result.skills else ""
+    out.append(f"Review knowledge: `{result.knowledge}`{used}")
     out.append(f"Model: {result.model} · run `{result.run_id}`")
     return "\n".join(out) + "\n"

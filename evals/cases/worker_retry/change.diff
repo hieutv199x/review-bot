@@ -1,0 +1,26 @@
+diff --git a/jobs/worker.py b/jobs/worker.py
+index 0a1b2c3..4d5e6f7 100644
+--- a/jobs/worker.py
++++ b/jobs/worker.py
+@@ -8,4 +8,8 @@ def run(job):
+     for attempt in range(3):
+-        job.execute()
+-        return True
++        try:
++            job.execute()
++            return True
++        except:
++            pass
++        time.sleep(2 ** attempt)
+     return False
+diff --git a/tests/test_worker.py b/tests/test_worker.py
+index 1122334..5566778 100644
+--- a/tests/test_worker.py
++++ b/tests/test_worker.py
+@@ -3,2 +3,6 @@
+ def test_run_succeeds():
+     assert run(FakeJob()) is True
++
++
++def test_run_retries_three_times():
++    assert run(FailingJob()) is False

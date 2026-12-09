@@ -8,7 +8,7 @@ not repeated.
 from __future__ import annotations
 
 from agentkit.contracts import CATEGORIES, SEVERITIES, Finding
-from agentkit.model import ModelClient
+from agentkit.gateway import ModelClient
 
 from .diff_parser import ParsedDiff
 from .policy import Policy
@@ -35,13 +35,12 @@ Respond with a single JSON object and nothing else:
 
 def build_user_prompt(diff: ParsedDiff, policy: Policy, already: list[Finding], limit: int, note: str = "") -> str:
     parts: list[str] = []
-    guidance = []
-    for file in diff.files:
-        for rule in policy.matching(file.path):
-            if rule.instructions:
-                guidance.append(f"- {file.path} (matches {rule.glob}, tier {rule.tier}): {rule.instructions}")
+    guidance = [
+        f"[{skill.id} v{skill.version}] {skill.title} (applies to: {', '.join(paths)})\n{skill.body}"
+        for skill, paths in policy.knowledge.skills_for([f.path for f in diff.files])
+    ]
     if guidance:
-        parts.append("Team guidance for the files in this change:\n" + "\n".join(guidance))
+        parts.append("Team guidance for the files in this change:\n\n" + "\n\n".join(guidance))
     if already:
         parts.append(
             "Already found by deterministic rules (do not repeat):\n"

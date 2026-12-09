@@ -49,11 +49,15 @@ RULE_TOPICS = {
 }
 
 
-def make_duplicate_check(rule_findings: list[Finding]) -> Callable[[Finding], Finding | None]:
+def make_duplicate_check(
+    rule_findings: list[Finding], extra_topics: dict[str, str] | None = None
+) -> Callable[[Finding], Finding | None]:
+    topics = RULE_TOPICS | (extra_topics or {})
+
     def duplicate_of(finding: Finding) -> Finding | None:
         text = f"{finding.title} {finding.rationale}".lower()
         for existing in rule_findings:
-            topic = RULE_TOPICS.get(existing.source.removeprefix("rule:"))
+            topic = topics.get(existing.source.removeprefix("rule:"))
             same_place = (existing.file, existing.line) == (finding.file, finding.line)
             if same_place and topic and re.search(topic, text):
                 return existing
